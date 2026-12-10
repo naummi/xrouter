@@ -17,6 +17,9 @@ import { resolveClineModels, resolveClinepassModels } from "open-sse/services/cl
 import { NOUS_MODELS_URL, normalizeNousModels } from "open-sse/services/nous.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
 import { ANTIGRAVITY_IDE_USER_AGENT, ANTIGRAVITY_IDE_VERSION } from "open-sse/providers/shared.js";
+import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
+import { listLiveModels, decodeJwtAccountId } from "open-sse/executors/codex-aeon/rpc.js";
+import { refreshProviderCredentials, shouldRefreshCredentials } from "open-sse/services/oauthCredentialManager.js";
 
 const GEMINI_CLI_MODELS_URL = "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels";
 
@@ -551,6 +554,61 @@ const PROVIDER_MODELS_CONFIG = {
       return {
         models: getStaticProviderModels("grok-cli"),
         warning: result.warning || "Grok CLI returned no live models; using static catalog.",
+      };
+    },
+  },
+  "codex-aeon": {
+    customResolver: async (connection) => {
+      let accessToken = connection.accessToken || connection.apiKey || "";
+      if (!accessToken) {
+        return { error: "No valid access token found", status: 401 };
+      }
+
+      if (
+        connection.refreshToken &&
+        connection.authType !== "access_token" &&
+        shouldRefreshCredentials("codex-aeon", connection)
+      ) {
+        const refreshed = await refreshProviderCredentials("codex-aeon", connection, console).catch(() => null);
+        if (refreshed?.accessToken) {
+          accessToken = refreshed.accessToken;
+          await updateProviderCredentials(connection.id, {
+            ...refreshed,
+            existingProviderSpecificData: connection.providerSpecificData || {},
+          }).catch(() => {});
+        }
+      }
+
+      const proxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
+      const proxyOptions = {
+        connectionProxyEnabled: proxy.connectionProxyEnabled === true,
+        connectionProxyUrl: proxy.connectionProxyUrl || "",
+        connectionNoProxy: proxy.connectionNoProxy || "",
+        vercelRelayUrl: proxy.vercelRelayUrl || "",
+        strictProxy: proxy.strictProxy === true,
+      };
+      const accountId =
+        connection.providerSpecificData?.chatgptAccountId ||
+        connection.providerSpecificData?.accountId ||
+        decodeJwtAccountId(accessToken) ||
+        "";
+
+      const live = await listLiveModels(
+        { accessToken, accountId },
+        { fetchImpl: (u, opts) => proxyAwareFetch(u, opts, proxyOptions) }
+      );
+      return {
+        models: live.map((m) => ({
+          id: m.id,
+          name: m.displayName || m.name || m.id,
+          contextLength: m.context,
+          maxOutputTokens: m.output,
+          isVL: m.image,
+          isReasoning: true,
+          supportedEfforts: m.efforts,
+          defaultEffort: m.defaultEffort,
+          isDefault: m.isDefault,
+        })),
       };
     },
   },

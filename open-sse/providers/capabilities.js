@@ -289,6 +289,25 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.6-luna":              CODEX_GPT_56_DEFAULT_CAPS,
     "gpt-5.6-luna-review":       CODEX_GPT_56_DEFAULT_CAPS,
   },
+  "codex-aeon": {
+    "gpt-6.2-sol":               { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 500000, maxOutput: 128000 },
+    "gpt-6.2-sol[1m]":           CODEX_EXTENDED_CAPS,
+    "gpt-6.2-astra":             CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6.2-astra[1m]":         CODEX_EXTENDED_CAPS,
+    "gpt-6.1-terra":             CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6.1-terra[1m]":         CODEX_EXTENDED_CAPS,
+    "gpt-6.1-sol":               CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6.1-sol[1m]":           CODEX_EXTENDED_CAPS,
+    "gpt-6-sol":                 CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6-sol[1m]":             CODEX_EXTENDED_CAPS,
+    "gpt-6-luna":                CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6-luna[1m]":            CODEX_EXTENDED_CAPS,
+    "gpt-6-astra":               CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-6-astra[1m]":           CODEX_EXTENDED_CAPS,
+    "gpt-5.6-luna":              CODEX_GPT_56_DEFAULT_CAPS,
+    "gpt-5.6-luna[1m]":          CODEX_EXTENDED_CAPS,
+    "gpt-image-2":               { vision: true, imageGeneration: true, contextWindow: 272000, maxOutput: 128000 },
+  },
   "kiro": {
     // "auto" is a router mode, not a model in the synced catalog. Without an
     // explicit entry it resolves to vision:false and image turns are stripped.
@@ -435,6 +454,7 @@ PROVIDER_CAPABILITIES["zcode"] = {
 PROVIDER_CAPABILITIES.zc = PROVIDER_CAPABILITIES["zcode"];
 
 PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
+PROVIDER_CAPABILITIES.ca = PROVIDER_CAPABILITIES["codex-aeon"];
 PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
 PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
 // The global mcode site serves the same catalog — share the capability table.

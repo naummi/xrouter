@@ -111,6 +111,7 @@ export const ERROR_RULES = [
   { provider: "freepi", text: "one request at a time", cooldownMs: 0, lock: false, retryOther: true },
   { provider: "freepi", text: "\"code\":\"concurrent\"", cooldownMs: 0, lock: false, retryOther: true },
   { provider: "codex", text: "model is not supported when using codex with a chatgpt account", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
+  { provider: "codex-aeon", text: "model is not supported when using codex with a chatgpt account", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
   // Intl gateway blocks affect the account/IP, so let the connection back off.
   { provider: "codebuddy-intl", text: "request illegal", backoff: true },
   { provider: "codebuddy-intl", text: "conversation id missing", backoff: true },

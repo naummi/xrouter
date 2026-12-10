@@ -28,7 +28,8 @@ function normalizeToArray(parsed) {
   return null;
 }
 
-export default function BulkImportCodexModal({ isOpen, onClose, onSuccess }) {
+export default function BulkImportCodexModal({ isOpen, onClose, onSuccess, providerId = "codex" }) {
+  const isAeon = providerId === "codex-aeon";
   const [jsonText, setJsonText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [parseError, setParseError] = useState("");
@@ -72,7 +73,7 @@ export default function BulkImportCodexModal({ isOpen, onClose, onSuccess }) {
       const results = [];
       for (let offset = 0; offset < accounts.length; offset += BULK_BATCH_SIZE) {
         const batch = accounts.slice(offset, offset + BULK_BATCH_SIZE);
-        const res = await fetch("/api/oauth/codex/bulk-import", {
+        const res = await fetch(isAeon ? "/api/oauth/codex-aeon/bulk-import" : "/api/oauth/codex/bulk-import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ accounts: batch }),
@@ -108,11 +109,13 @@ export default function BulkImportCodexModal({ isOpen, onClose, onSuccess }) {
     : null;
 
   return (
-    <Modal isOpen={isOpen} title={translate("Bulk Add Codex Accounts")} onClose={handleClose}>
+    <Modal isOpen={isOpen} title={translate(isAeon ? "Bulk Add Codex Aeon Accounts" : "Bulk Add Codex Accounts")} onClose={handleClose}>
       <div className="flex flex-col gap-4">
         <p className="text-xs text-text-muted">
           {translate(
-            "Paste an array of codex account JSON objects. Each must include accessToken (and ideally refreshToken, idToken)."
+            isAeon
+              ? "Paste an array of Codex Aeon / Codex CLI auth.json objects (accessToken or tokens.access_token)."
+              : "Paste an array of codex account JSON objects. Each must include accessToken (and ideally refreshToken, idToken)."
           )}
         </p>
 
@@ -179,4 +182,5 @@ BulkImportCodexModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onSuccess: PropTypes.func,
+  providerId: PropTypes.string,
 };

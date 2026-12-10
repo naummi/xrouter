@@ -52,6 +52,7 @@ const loadLazy = (file, exportName, cacheKey, args = []) => ({
       case "./jetbrains.js": return import("./jetbrains.js");
       case "./gptme.js": return import("./gptme.js");
       case "./kilo-free.js": return import("./kilo-free.js");
+      case "./codex-aeon.js": return import("./codex-aeon.js");
       default: throw new Error(`Unknown executor module: ${file}`);
     }
   },
@@ -79,6 +80,7 @@ const awsQuickEntry = loadLazy("./aws-quick.js", "AwsQuickExecutor", "aws-quick"
 const jetbrainsEntry = loadLazy("./jetbrains.js", "JetBrainsExecutor", "jetbrains");
 const gptmeEntry = loadLazy("./gptme.js", "GptMeExecutor", "gptme");
 const kiloFreeEntry = loadLazy("./kilo-free.js", "KiloFreeExecutor", "kilo-free");
+const codexAeonEntry = loadLazy("./codex-aeon.js", "CodexAeonExecutor", "codex-aeon");
 
 const executorFactories = {
   antigravity: loadLazy("./antigravity.js", "AntigravityExecutor", "antigravity"),
@@ -146,6 +148,8 @@ const executorFactories = {
   gm: gptmeEntry,
   "kilo-free": kiloFreeEntry,
   kf: kiloFreeEntry,
+  "codex-aeon": codexAeonEntry,
+  ca: codexAeonEntry,
 };
 
 const executorCache = new Map();

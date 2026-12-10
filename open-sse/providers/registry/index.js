@@ -149,6 +149,7 @@ import p158 from "./aws-quick.js";
 import p159 from "./jetbrains.js";
 import p160 from "./gptme.js";
 import p161 from "./kilo-free.js";
+import p162 from "./codex-aeon.js";
 
 export default [
   p0,
@@ -302,4 +303,5 @@ export default [
   p159,
   p160,
   p161,
+  p162,
 ];

@@ -6,6 +6,7 @@ import { extractCodexAccountInfo, fetchKiroProfileArn } from "../providerHelpers
 
 import claude from "./claude.js";
 import codex from "./codex.js";
+import codexAeon from "./codex-aeon.js";
 import xai from "./xai.js";
 import grokCli from "./grok-cli.js";
 import muse from "./muse.js";
@@ -40,6 +41,7 @@ import jetbrains from "./jetbrains.js";
 const PROVIDERS = {
   claude,
   codex,
+  "codex-aeon": codexAeon,
   xai,
   "grok-cli": grokCli,
   muse,

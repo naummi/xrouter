@@ -19,6 +19,7 @@ import {
   refreshProviderCredentials,
   shouldRefreshCredentials,
 } from "open-sse/services/oauthCredentialManager.js";
+import { listLiveModels, decodeJwtAccountId } from "open-sse/executors/codex-aeon/rpc.js";
 import {
   GEMINI_CONFIG,
   ANTIGRAVITY_CONFIG,
@@ -100,6 +101,66 @@ const OAUTH_TEST_CONFIG = {
     // 400 (bad request) means auth succeeded; only 401/403 means token is bad
     acceptStatuses: [400],
     refreshable: true,
+  },
+  "codex-aeon": {
+    checkExpiry: false,
+    refreshable: true,
+    customTest: async (connection, effectiveProxy) => {
+      let accessToken = connection.accessToken || connection.apiKey || "";
+      if (!accessToken) return { valid: false, error: "No access token", refreshed: false };
+
+      let refreshed = false;
+      let newTokens = null;
+      const canRefresh = Boolean(connection.refreshToken) && connection.authType !== "access_token";
+
+      if (canRefresh && shouldRefreshCredentials("codex-aeon", connection)) {
+        const tokens = await refreshOAuthToken(connection);
+        if (tokens?.accessToken) {
+          accessToken = tokens.accessToken;
+          refreshed = true;
+          newTokens = tokens;
+        }
+      }
+
+      const fetchImpl = (url, opts) => fetchWithConnectionProxy(url, opts, effectiveProxy);
+      const runProbe = (tok) => {
+        const accountId =
+          connection.providerSpecificData?.chatgptAccountId ||
+          connection.providerSpecificData?.accountId ||
+          decodeJwtAccountId(tok) ||
+          "";
+        return listLiveModels({ accessToken: tok, accountId }, { fetchImpl });
+      };
+
+      try {
+        await runProbe(accessToken);
+        return { valid: true, error: null, refreshed, newTokens };
+      } catch (err) {
+        const status = err?.httpStatus;
+        if ((status === 401 || status === 403) && !refreshed && canRefresh) {
+          const tokens = await refreshOAuthToken(connection);
+          if (tokens?.accessToken) {
+            accessToken = tokens.accessToken;
+            refreshed = true;
+            newTokens = tokens;
+            try {
+              await runProbe(accessToken);
+              return { valid: true, error: null, refreshed, newTokens };
+            } catch (retryErr) {
+              const retryStatus = retryErr?.httpStatus;
+              if (retryStatus === 401 || retryStatus === 403) {
+                return { valid: false, error: retryErr.message, refreshed, newTokens };
+              }
+              return { valid: true, warning: `Codex Aeon probe failed (${retryErr.message}) — status unknown`, refreshed, newTokens };
+            }
+          }
+        }
+        if (status === 401 || status === 403) {
+          return { valid: false, error: err.message, refreshed, newTokens };
+        }
+        return { valid: true, warning: `Codex Aeon probe warning: ${err?.message || "request failed"}`, refreshed, newTokens };
+      }
+    },
   },
   "gemini-cli": {
     url: "https://www.googleapis.com/oauth2/v1/userinfo?alt=json",
@@ -589,7 +650,7 @@ async function refreshOAuthToken(connection) {
       return { accessToken: data.access_token, expiresIn: data.expires_in, refreshToken: data.refresh_token || refreshToken };
     }
 
-    if (provider === "codex" || provider === "grok-cli" || provider === "xai") {
+    if (provider === "codex" || provider === "codex-aeon" || provider === "grok-cli" || provider === "xai") {
       return await refreshProviderCredentials(provider, connection, console);
     }
 

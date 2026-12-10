@@ -36,6 +36,15 @@ const PASTE_TOKEN_PROVIDERS = {
     ideName: "Windsurf",
     ideOptional: false,
   },
+  "codex-aeon": {
+    label: "ChatGPT / Codex Access Token or auth.json",
+    instructions:
+      "Paste a ChatGPT access token (eyJhbG...) or JSON from ~/.codex/auth.json for direct Codex Aeon access.",
+    placeholder: "Paste access token or auth.json...",
+    endpoint: "/api/oauth/codex-aeon/import-token",
+    bodyField: "accessToken",
+    skipIdeCheck: true,
+  },
 };
 
 /**
@@ -498,7 +507,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Authorization code flow - build redirect URI (some providers require fixed ports)
       const appPort = window.location.port || (window.location.protocol === "https:" ? "443" : "80");
       let redirectUri;
-      if (provider === "codex") {
+      if (provider === "codex" || provider === "codex-aeon") {
         redirectUri = "http://localhost:1455/auth/callback";
       } else if (provider === "xai") {
         redirectUri = "http://127.0.0.1:56121/callback";
@@ -521,12 +530,12 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      // Codex: start proxy with server-side session (auto-exchange) + fallback to channels
+      // Codex / Codex Aeon: start proxy with server-side session (auto-exchange) + fallback to channels
       let codexProxyActive = false;
       let codexServerSide = false;
-      if (provider === "codex") {
+      if (provider === "codex" || provider === "codex-aeon") {
         try {
-          const proxyUrl = new URL(`/api/oauth/codex/start-proxy`, window.location.origin);
+          const proxyUrl = new URL(`/api/oauth/${provider}/start-proxy`, window.location.origin);
           proxyUrl.searchParams.set("app_port", appPort);
           proxyUrl.searchParams.set("state", data.state);
           proxyUrl.searchParams.set("code_verifier", data.codeVerifier);
@@ -590,7 +599,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
       // Take ownership of server-side proxies so close stops them exactly once
       // (replaces the per-provider stop branches; same behavior, one ledger).
-      if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive) || (provider === "jetbrains" && jetbrainsProxyActive)) {
+      if (((provider === "codex" || provider === "codex-aeon") && codexProxyActive) || (provider === "xai" && xaiProxyActive) || (provider === "jetbrains" && jetbrainsProxyActive)) {
         flowRef.current.proxyStarted = true;
         flowRef.current.proxyProvider = provider;
         flowRef.current.stopSent = false;
@@ -607,7 +616,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         throw new Error("No authorization URL returned from OAuth provider");
       }
 
-      if (provider === "codex" && codexProxyActive) {
+      if ((provider === "codex" || provider === "codex-aeon") && codexProxyActive) {
         // Proxy active: callback will be handled server-side (auto-exchange) or via channels (fallback)
         setStep("waiting");
         popupRef.current = window.open(data.authUrl, "oauth_popup", "width=600,height=700");
@@ -675,7 +684,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     pollingAbortRef.current = false;
     flowRef.current = { proxyStarted: false, proxyProvider: null, stopSent: false };
     // Best-effort IDE detection for paste-token providers (Trae/Windsurf)
-    if (PASTE_TOKEN_PROVIDERS[provider]) {
+    if (PASTE_TOKEN_PROVIDERS[provider] && !PASTE_TOKEN_PROVIDERS[provider].skipIdeCheck) {
       fetch(`/api/oauth/${provider}/ide-status`)
         .then((r) => r.json())
         .then((data) => setIdeStatus(data))
@@ -700,7 +709,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   // poll status until the proxy auto-exchanges and saves the connection.
   useEffect(() => {
     const pollProvider = authData?.codexServerSide
-      ? "codex"
+      ? (provider === "codex-aeon" ? "codex-aeon" : "codex")
       : authData?.xaiServerSide
         ? "xai"
         : authData?.jetbrainsServerSide
@@ -855,14 +864,15 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     try {
       setError(null);
 
-      // Paste-token mode (Trae/Windsurf): token goes straight to /exchange
+      // Paste-token mode (Trae/Windsurf/Codex Aeon)
       if (authMode === "paste-token" && PASTE_TOKEN_PROVIDERS[provider]) {
         const token = pasteToken.trim();
         if (!token) throw new Error("Missing token");
-        const res = await fetch(`/api/oauth/${provider}/exchange`, {
+        const pasteCfg = PASTE_TOKEN_PROVIDERS[provider];
+        const res = await fetch(pasteCfg.endpoint || `/api/oauth/${provider}/exchange`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: token }),
+          body: JSON.stringify({ [pasteCfg.bodyField || "code"]: token }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
@@ -986,8 +996,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={handleClose} size="lg">
       <div className="flex flex-col gap-4">
-        {/* Proxy OAuth (trae/windsurf/zed): browser flow; paste-token only when configured */}
-        {PROXY_OAUTH_PROVIDERS.has(provider) && (step === "waiting" || step === "input" || step === "error") && (
+        {/* Proxy OAuth & Paste-token switcher */}
+        {(PROXY_OAUTH_PROVIDERS.has(provider) || PASTE_TOKEN_PROVIDERS[provider]) && (step === "waiting" || step === "input" || step === "error") && (
           <>
             {PASTE_TOKEN_PROVIDERS[provider] && (
               <div className="flex gap-2">
@@ -1008,7 +1018,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               </div>
             )}
 
-            {authMode === "browser" && (
+            {PROXY_OAUTH_PROVIDERS.has(provider) && authMode === "browser" && (
               <>
                 {step === "waiting" && (
                   <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-sidebar/50">
@@ -1131,7 +1141,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
             {authMode === "paste-token" && PASTE_TOKEN_PROVIDERS[provider] && (
               <div className="space-y-3">
-                {ideStatus && !ideStatus.installed && (
+                {ideStatus && !ideStatus.installed && !PASTE_TOKEN_PROVIDERS[provider].skipIdeCheck && (
                   <div className={`px-3 py-2 rounded-lg text-sm ${PASTE_TOKEN_PROVIDERS[provider].ideOptional ? "bg-info-bg text-info" : "bg-warning-bg text-warning"}`}>
                     {PASTE_TOKEN_PROVIDERS[provider].ideName} IDE not detected.
                     {PASTE_TOKEN_PROVIDERS[provider].ideOptional
@@ -1156,7 +1166,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         )}
 
         {/* Waiting + Manual Input combined (non-device-code, non-proxy) */}
-        {(step === "waiting" || step === "input") && !isDeviceCode && !PROXY_OAUTH_PROVIDERS.has(provider) && (
+        {(step === "waiting" || step === "input") && !isDeviceCode && !PROXY_OAUTH_PROVIDERS.has(provider) && authMode === "browser" && (
           <>
             {/* Option A: Auto via popup */}
             <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-sidebar/50">

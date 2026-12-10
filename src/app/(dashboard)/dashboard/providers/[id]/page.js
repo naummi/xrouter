@@ -41,7 +41,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const RECONNECT_UNSUPPORTED_PROVIDERS = new Set(["kiro", "cursor", "zed", "gitlab", "codex", "xai", "trae", "windsurf", "xiaomi-mimo", "aws-quick", "adcode"]);
+const RECONNECT_UNSUPPORTED_PROVIDERS = new Set(["kiro", "cursor", "zed", "gitlab", "codex", "codex-aeon", "xai", "trae", "windsurf", "xiaomi-mimo", "aws-quick", "adcode"]);
 
 export default function ProviderDetailPage() {
   const params = useParams();
@@ -1820,7 +1820,7 @@ export default function ProviderDetailPage() {
                         Cookie
                       </Button>
                     )}
-                    {providerId === "codex" && (
+                    {(providerId === "codex" || providerId === "codex-aeon") && (
                       <Button size="sm" icon="playlist_add" variant="secondary" onClick={() => setShowBulkImportCodex(true)}>
                         {translate("Bulk Add")}
                       </Button>
@@ -1887,13 +1887,13 @@ export default function ProviderDetailPage() {
                       Cookie
                     </Button>
                   )}
-                  {providerId === "codex" && (
+                  {(providerId === "codex" || providerId === "codex-aeon") && (
                     <Button
                       size="sm"
                       icon="playlist_add"
                       variant="secondary"
                       onClick={() => setShowBulkImportCodex(true)}
-                      title={translate("Bulk import codex accounts from JSON")}
+                      title={translate(providerId === "codex-aeon" ? "Bulk import Codex Aeon accounts from JSON" : "Bulk import codex accounts from JSON")}
                       className="w-full sm:w-auto"
                     >
                       {translate("Bulk Add")}
@@ -2134,11 +2134,12 @@ export default function ProviderDetailPage() {
         />
       )}
 
-      {providerId === "codex" && (
+      {(providerId === "codex" || providerId === "codex-aeon") && (
         <BulkImportCodexModal
           isOpen={showBulkImportCodex}
           onClose={() => setShowBulkImportCodex(false)}
           onSuccess={fetchConnections}
+          providerId={providerId}
         />
       )}
 

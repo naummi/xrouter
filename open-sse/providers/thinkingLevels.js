@@ -38,6 +38,9 @@ const FORMAT_LEVELS = {
 
 const CODEX_GPT_5_6_LEVELS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
+const CODEX_AEON_LITE_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+const CODEX_AEON_ULTRA_LEVELS = ["low", "medium", "high", "xhigh", "max", "ultra"];
+
 // Opus/Sonnet 4.6 lack xhigh (Anthropic + Kiro docs) — keep the 4-level+max set.
 const CLAUDE_NO_XHIGH = ["none", "low", "medium", "high", "max"];
 
@@ -54,6 +57,12 @@ const PATTERN_THINKING = [
   { pattern: "*gemini-4*", levels: ["low", "medium", "high"] },
   { pattern: "*claude*4.6*", levels: CLAUDE_NO_XHIGH },
   { pattern: "*claude*4-6*", levels: CLAUDE_NO_XHIGH },
+  { provider: "codex-aeon", pattern: "*gpt-6-luna*", levels: CODEX_AEON_LITE_LEVELS },
+  { provider: "codex-aeon", pattern: "*gpt-5.6-luna*", levels: CODEX_AEON_LITE_LEVELS },
+  { provider: "codex-aeon", pattern: "*", levels: CODEX_AEON_ULTRA_LEVELS },
+  { provider: "ca", pattern: "*gpt-6-luna*", levels: CODEX_AEON_LITE_LEVELS },
+  { provider: "ca", pattern: "*gpt-5.6-luna*", levels: CODEX_AEON_LITE_LEVELS },
+  { provider: "ca", pattern: "*", levels: CODEX_AEON_ULTRA_LEVELS },
   { provider: "codex", pattern: "*gpt-6*", levels: CODEX_GPT_5_6_LEVELS },
   { provider: "codex", pattern: "*gpt-5.6-sol*", levels: [...CODEX_GPT_5_6_LEVELS, "ultra"] },
   { provider: "codex", pattern: "*gpt-5.6-terra*", levels: [...CODEX_GPT_5_6_LEVELS, "ultra"] },

@@ -266,8 +266,8 @@ export async function GET(request, { params }) {
         }
         return NextResponse.json({ ...result, serverSide });
       }
-      if (!["codex", "xai"].includes(provider)) {
-        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/aws-quick" }, { status: 400 });
+      if (!["codex", "codex-aeon", "xai"].includes(provider)) {
+        return NextResponse.json({ error: "Proxy only supported for codex/codex-aeon/xai/trae/windsurf/zed/xiaomi-mimo/aws-quick" }, { status: 400 });
       }
       const appPort = searchParams.get("app_port");
       if (!appPort) {
@@ -283,7 +283,7 @@ export async function GET(request, { params }) {
       if (result.success && state && codeVerifier && redirectUri) {
         serverSide = provider === "xai"
           ? registerXaiSession({ state, codeVerifier, redirectUri })
-          : registerCodexSession({ state, codeVerifier, redirectUri });
+          : registerCodexSession({ state, codeVerifier, redirectUri, provider });
       }
       return NextResponse.json({ ...result, serverSide });
     }
@@ -298,7 +298,7 @@ export async function GET(request, { params }) {
       else if (provider === "windsurf") session = getWindsurfSessionStatus(state);
       else if (provider === "zed") session = getZedSessionStatus(state);
       else if (provider === "xai") session = getXaiSessionStatus(state);
-      else if (provider === "codex") session = getCodexSessionStatus(state);
+      else if (provider === "codex" || provider === "codex-aeon") session = getCodexSessionStatus(state);
       else if (provider === "xiaomi-mimo") session = getXiaomiMimoSessionStatus(state);
       else if (provider === "aws-quick") session = getAwsQuickSessionStatus(state);
       else if (provider === "jetbrains") session = getJetbrainsSessionStatus(state);
@@ -342,7 +342,7 @@ export async function GET(request, { params }) {
       else if (provider === "windsurf") stopWindsurfProxy();
       else if (provider === "zed") stopZedProxy();
       else if (provider === "xai") stopXaiProxy();
-      else if (provider === "codex") stopCodexProxy();
+      else if (provider === "codex" || provider === "codex-aeon") stopCodexProxy();
       else if (provider === "xiaomi-mimo") stopXiaomiMimoProxy();
       else if (provider === "aws-quick") stopAwsQuickProxy();
       else if (provider === "jetbrains") stopJetbrainsProxy();

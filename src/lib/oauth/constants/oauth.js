@@ -24,6 +24,9 @@ export const CLAUDE_CONFIG = { ...PROVIDER_OAUTH["claude"] };
 // Codex (OpenAI) OAuth Configuration (Authorization Code Flow with PKCE)
 export const CODEX_CONFIG = { ...PROVIDER_OAUTH["codex"] };
 
+// Codex Aeon (Codex Cloud App Server Backend) OAuth Configuration (PKCE)
+export const CODEX_AEON_CONFIG = { ...PROVIDER_OAUTH["codex-aeon"] };
+
 // JetBrains AI (Grazie) OAuth Configuration (Authorization Code Flow with PKCE on loopback 62345)
 export const JETBRAINS_CONFIG = { ...PROVIDER_OAUTH["jetbrains"] };
 
@@ -255,6 +258,7 @@ export const OAUTH_TIMEOUT = 300000;
 export const PROVIDERS = {
   CLAUDE: "claude",
   CODEX: "codex",
+  CODEX_AEON: "codex-aeon",
   GEMINI: "gemini-cli",
   QODER: "qoder",
   QODER_CN: "qoder-cn",

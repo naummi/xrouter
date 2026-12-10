@@ -149,11 +149,12 @@ const pendingExchanges = new Map();
  * Register a pending exchange session for server-side mode.
  * Modal client calls this before opening popup.
  */
-export function registerCodexSession({ state, codeVerifier, redirectUri }) {
+export function registerCodexSession({ state, codeVerifier, redirectUri, provider = "codex" }) {
   if (!state || !codeVerifier || !redirectUri) return false;
   pendingExchanges.set(state, {
     codeVerifier,
     redirectUri,
+    provider: provider === "codex-aeon" ? "codex-aeon" : "codex",
     status: "pending",
     createdAt: Date.now(),
   });
@@ -235,15 +236,16 @@ export function startCodexProxy(appPort) {
           const { exchangeTokens } = await import("../providers.js");
           const { createProviderConnection } = await import("@/models");
 
+          const targetProvider = session.provider === "codex-aeon" ? "codex-aeon" : "codex";
           const tokenData = await exchangeTokens(
-            "codex",
+            targetProvider,
             code,
             session.redirectUri,
             session.codeVerifier,
             state
           );
           const connection = await createProviderConnection({
-            provider: "codex",
+            provider: targetProvider,
             authType: "oauth",
             ...tokenData,
             expiresAt: tokenData.expiresIn
